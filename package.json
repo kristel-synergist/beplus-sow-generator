@@ -1,0 +1,15 @@
+{
+  "name": "beplus-sow-generator",
+  "version": "1.0.0",
+  "private": true,
+  "description": "BePlus Outsourcing — Auto-research SOW generator. Hosted on Netlify, powered by free Gemini 1.5 Flash.",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "docx": "^9.1.0"
+  },
+  "scripts": {
+    "dev": "netlify dev"
+  }
+}

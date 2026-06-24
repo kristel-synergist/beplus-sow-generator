@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>BePlus SOW Generator</title>
+<style>
+  :root { color-scheme: light; --brand:#1F3864; --brand-hover:#2a4a82; --border:#e3e6eb; --muted:#6b7280; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: #1a1a1a; background: #f5f7fa; line-height: 1.45; font-size: 14px; min-height: 100vh;
+  }
+  .topbar { background: var(--brand); color:#fff; padding: 14px 20px; }
+  .topbar .brand { font-weight: 700; font-size: 16px; letter-spacing: .3px; }
+  .topbar .tag { float:right; font-size:11px; opacity:.8; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 20px 20px 80px; }
+  h1 { font-size: 22px; margin: 4px 0 6px; color: var(--brand); }
+  .sub { color: #555; margin-bottom: 18px; font-size: 13px; }
+
+  .card { background:#fff; border:1px solid var(--border); border-radius:10px; padding:20px; margin-bottom:14px; box-shadow: 0 1px 2px rgba(0,0,0,.02); }
+  .card h2 { margin:0 0 16px; font-size:13px; color: var(--brand); text-transform: uppercase; letter-spacing:.6px; }
+
+  label { display:block; font-weight:600; font-size:12px; color:#2a2a2a; margin:0 0 6px; }
+  .req { color:#c8503d; margin-left:2px; }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:12px 16px; margin-bottom:14px; }
+  .row.three { grid-template-columns:1fr 1fr 1fr; }
+  .field { margin-bottom:14px; }
+  input[type=text], input[type=number], input[type=date], textarea, select {
+    width:100%; padding:10px 12px; border:1px solid #d0d4da; border-radius:8px; font:inherit; color:#1a1a1a; background:#fff;
+  }
+  input:focus, textarea:focus, select:focus { outline:none; border-color:var(--brand); box-shadow:0 0 0 3px rgba(31,56,100,.12); }
+  textarea { min-height:70px; resize:vertical; font-family:inherit; }
+  .help { color:#777; font-size:11px; margin-top:4px; }
+
+  .currency-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:12px; }
+  .ccy { border:2px solid var(--border); border-radius:10px; padding:12px 10px; text-align:center; cursor:pointer; transition: all .12s ease; background:#fff; }
+  .ccy:hover { border-color:#b9c4d6; }
+  .ccy.selected { border-color:var(--brand); background:#eaf2ff; box-shadow:0 0 0 1px var(--brand) inset; }
+  .ccy .code { font-weight:700; font-size:14px; color:var(--brand); letter-spacing:.5px; }
+  .ccy .rate { font-size:18px; font-weight:600; color:#1a1a1a; margin-top:4px; }
+  .ccy .setup { font-size:11px; color:#777; margin-top:2px; }
+
+  .totals { background:#f6f9fc; border:1px dashed #b9c4d6; border-radius:8px; padding:12px 14px; margin-top:12px; font-size:13px; }
+  .totals .line { display:flex; justify-content:space-between; padding:3px 0; }
+  .totals .line.total { font-weight:700; color:var(--brand); border-top:1px solid #b9c4d6; padding-top:8px; margin-top:6px; }
+
+  .actions { position:sticky; bottom:0; background:linear-gradient(to top, #f5f7fa 70%, rgba(245,247,250,0)); padding:14px 0 16px; margin-top:10px; display:flex; gap:10px; align-items:center; }
+  button { border:none; border-radius:8px; padding:11px 22px; font:inherit; font-weight:600; cursor:pointer; transition: transform .04s ease, background .15s ease; }
+  button:active { transform: translateY(1px); }
+  button.primary { background:var(--brand); color:#fff; font-size:14px; }
+  button.primary:hover { background:var(--brand-hover); }
+  button.primary:disabled { background:#aab3c1; cursor:not-allowed; }
+  button.ghost { background:transparent; color:#666; }
+  button.ghost:hover { color:var(--brand); }
+
+  .toast { position:fixed; bottom:16px; left:50%; transform:translateX(-50%); background:var(--brand); color:#fff; padding:10px 16px; border-radius:8px; box-shadow:0 4px 12px rgba(0,0,0,.18); z-index:50; opacity:0; pointer-events:none; transition:opacity .25s; font-size:13px; }
+  .toast.show { opacity:1; }
+  .toast.error { background:#b03030; }
+
+  .spinner { display:inline-block; width:14px; height:14px; border:2px solid rgba(255,255,255,.4); border-top-color:#fff; border-radius:50%; animation: spin .8s linear infinite; margin-right:8px; vertical-align:-2px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  details > summary { cursor:pointer; color:var(--brand); font-weight:600; font-size:13px; padding:4px 0; list-style:none; }
+  details > summary::-webkit-details-marker { display:none; }
+  details > summary::before { content:"▸ "; }
+  details[open] > summary::before { content:"▾ "; }
+  .pill { font-size:11px; background:#eaf2ff; color:var(--brand); padding:2px 8px; border-radius:999px; font-weight:600; }
+  .ai-hint { background: linear-gradient(135deg, #f3f0ff 0%, #eaf2ff 100%); border:1px solid #d8d2f5; border-radius:8px; padding:10px 12px; font-size:12px; color:#4a3d8c; margin-bottom:14px; }
+  .ai-hint b { color:#2a1f6a; }
+</style>
+</head>
+<body>
+<div class="topbar"><span class="brand">BePlus Outsourcing</span><span class="tag">SOW Generator · powered by Gemini</span></div>
+<div class="wrap">
+  <h1>SOW Generator</h1>
+  <div class="sub">Fill in the basics. The AI will research the role, build the job description, and produce a fully formatted Word document — downloaded straight to your computer.</div>
+
+  <div class="ai-hint"><b>How it works:</b> You enter the client and role. Gemini AI builds the role intro, task categories, and requirements. Pricing comes from the BePlus rate card. You can override the monthly rate per seat if needed.</div>
+
+  <div class="card">
+    <h2>Client</h2>
+    <div class="field"><label>Client Name <span class="req">*</span></label>
+      <input type="text" id="clientName" placeholder="Acme Co." autocomplete="off" /></div>
+    <div class="row">
+      <div class="field"><label>Client Representative — Name <span class="req">*</span></label>
+        <input type="text" id="clientSigName" placeholder="Jane Doe" autocomplete="off" /></div>
+      <div class="field"><label>Client Representative — Title <span class="req">*</span></label>
+        <input type="text" id="clientSigTitle" placeholder="CEO / Owner" autocomplete="off" /></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Role</h2>
+    <div class="field"><label>Role / Position Title <span class="req">*</span></label>
+      <input type="text" id="role" placeholder="e.g., Executive Assistant, Media Buyer, SDR" autocomplete="off" />
+      <div class="help">Gemini will research this role and auto-generate the job description.</div>
+    </div>
+    <div class="field"><label>Additional Notes <span class="pill">Optional</span></label>
+      <textarea id="notes" placeholder="e.g., IT-savvy, skilled in LinkedIn prospecting, Excel proficient, Claude AI proficient"></textarea>
+      <div class="help">Use this to refine the auto-generated description (skills, focus areas, special context).</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Currency &amp; Pricing</h2>
+    <label>Choose Currency <span class="req">*</span></label>
+    <div class="currency-grid" id="currencyGrid">
+      <div class="ccy" data-ccy="USD" onclick="selectCurrency('USD')"><div class="code">USD $</div><div class="rate">$1,500</div><div class="setup">setup $350</div></div>
+      <div class="ccy" data-ccy="GBP" onclick="selectCurrency('GBP')"><div class="code">GBP £</div><div class="rate">£1,200</div><div class="setup">setup £280</div></div>
+      <div class="ccy" data-ccy="AUD" onclick="selectCurrency('AUD')"><div class="code">AUD A$</div><div class="rate">A$2,300</div><div class="setup">setup A$540</div></div>
+    </div>
+    <div class="help">Per seat, per month. Defaults are the BePlus rate card.</div>
+
+    <details style="margin-top:10px"><summary>Override monthly rate or setup fee</summary>
+      <div class="row" style="margin-top:12px">
+        <div class="field"><label>Monthly Rate per Seat (override)</label>
+          <input type="number" id="monthlyOverride" step="any" placeholder="leave blank for rate-card default" />
+        </div>
+        <div class="field"><label>Setup Fee per Seat (override)</label>
+          <input type="number" id="setupOverride" step="any" placeholder="leave blank for rate-card default" />
+        </div>
+      </div>
+    </details>
+
+    <div class="totals" id="totals" style="display:none">
+      <div class="line"><span>Monthly rate per seat</span><span id="t-monthly">—</span></div>
+      <div class="line"><span>Setup fee per seat (one-time)</span><span id="t-setup">—</span></div>
+      <div class="line"><span>Two-week prepay (all seats)</span><span id="t-prepay">—</span></div>
+      <div class="line total"><span>Total Initial Payment Due</span><span id="t-initial">—</span></div>
+      <div class="line"><span>12-month buyout</span><span id="t-buyout">—</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Document Details</h2>
+    <div class="row three">
+      <div class="field"><label>Effective Date</label><input type="date" id="effectiveDate" /></div>
+      <div class="field"><label>SOW Number</label><input type="text" id="sowNumber" /><div class="help">Auto-generated, editable</div></div>
+      <div class="field"><label>Headcount</label><input type="number" id="headCount" min="1" value="1" /></div>
+    </div>
+    <details>
+      <summary>Governing document &amp; signatures</summary>
+      <div style="padding-top:12px">
+        <div class="field"><label>Governing Document</label>
+          <input type="text" id="governingDocument" value="Service Agreement dated April 7, 2026" /></div>
+        <div class="row">
+          <div class="field"><label>BePlus Signatory — Name</label><input type="text" id="provSigName" value="Paul Emmanuel Torres" /></div>
+          <div class="field"><label>BePlus Signatory — Title</label><input type="text" id="provSigTitle" value="Head of Operations" /></div>
+        </div>
+        <div class="row">
+          <div class="field"><label>Witness Signatory — Name</label><input type="text" id="witSigName" value="Kristel Coleongco, CLSSBB" /></div>
+          <div class="field"><label>Witness Signatory — Title</label><input type="text" id="witSigTitle" value="Head of Growth and Revenue" /></div>
+        </div>
+      </div>
+    </details>
+  </div>
+
+  <div class="actions">
+    <button class="primary" type="button" id="genBtn" onclick="generate()">⚡ Generate SOW</button>
+    <button class="ghost" type="button" onclick="clearForm()">Clear</button>
+    <span style="margin-left:auto;color:#888;font-size:12px" id="saveStatus">Auto-saved</span>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_KEY = "beplus.sow.netlify.v1";
+const RATES = {
+  USD: { prefix:"USD ", monthly:1500, setup:350, label:"$" },
+  GBP: { prefix:"GBP ", monthly:1200, setup:280, label:"£" },
+  AUD: { prefix:"AUD ", monthly:2300, setup:540, label:"A$" },
+};
+let selectedCcy = null;
+
+const $ = (id) => document.getElementById(id);
+const v = (id) => $(id).value;
+const setV = (id, val) => { if (val !== undefined && val !== null && $(id)) $(id).value = val; };
+
+function selectCurrency(c) {
+  selectedCcy = c;
+  document.querySelectorAll(".ccy").forEach(el => el.classList.toggle("selected", el.dataset.ccy === c));
+  recomputeTotals(); saveSoon();
+}
+function fmt(n, c) {
+  const r = RATES[c]; if (!r || !isFinite(n)) return "—";
+  return `${r.prefix}${Math.round(n).toLocaleString("en-US")}`;
+}
+function recomputeTotals() {
+  if (!selectedCcy) { $("totals").style.display = "none"; return; }
+  $("totals").style.display = "";
+  const r = RATES[selectedCcy];
+  const heads = Number(v("headCount") || 1);
+  const monthly = Number(v("monthlyOverride")) || r.monthly;
+  const setup = Number(v("setupOverride")) || r.setup;
+  const weekly = monthly / 4;
+  const prepay = weekly * 2 * heads;
+  const totalSetup = setup * heads;
+  $("t-monthly").textContent = fmt(monthly, selectedCcy);
+  $("t-setup").textContent = fmt(setup, selectedCcy);
+  $("t-prepay").textContent = fmt(prepay, selectedCcy);
+  $("t-initial").textContent = fmt(totalSetup + prepay, selectedCcy);
+  $("t-buyout").textContent = fmt(monthly * 12 * heads, selectedCcy);
+}
+
+function genSowNumber() { return Date.now().toString().slice(-10).padStart(10, "0"); }
+function todayISO() { return new Date().toISOString().slice(0, 10); }
+function formatDateLong(iso) {
+  if (!iso) return "";
+  const d = new Date(iso + "T00:00:00");
+  if (isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString("en-US", { year:"numeric", month:"long", day:"numeric" });
+}
+
+function collectState() {
+  return {
+    clientName: v("clientName"), clientSigName: v("clientSigName"), clientSigTitle: v("clientSigTitle"),
+    role: v("role"), notes: v("notes"), currency: selectedCcy,
+    effectiveDate: v("effectiveDate"), sowNumber: v("sowNumber"),
+    headCount: Number(v("headCount") || 1),
+    monthlyOverride: v("monthlyOverride"), setupOverride: v("setupOverride"),
+    governingDocument: v("governingDocument"),
+    provSigName: v("provSigName"), provSigTitle: v("provSigTitle"),
+    witSigName: v("witSigName"), witSigTitle: v("witSigTitle"),
+  };
+}
+function applyState(s) {
+  if (!s) return;
+  Object.entries(s).forEach(([k, val]) => {
+    if (k === "currency") { if (val) selectCurrency(val); return; }
+    if ($(k)) setV(k, val);
+  });
+  recomputeTotals();
+}
+
+let saveTimer;
+function saveSoon() {
+  clearTimeout(saveTimer);
+  $("saveStatus").textContent = "Saving…";
+  saveTimer = setTimeout(() => {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(collectState())); $("saveStatus").textContent = "Auto-saved"; }
+    catch { $("saveStatus").textContent = "Save failed"; }
+    recomputeTotals();
+  }, 250);
+}
+
+let toastTimer;
+function toast(msg, isErr) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.toggle("error", !!isErr);
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 3200);
+}
+
+async function generate() {
+  const s = collectState();
+  if (!s.clientName) return toast("Client Name is required", true), $("clientName").focus();
+  if (!s.clientSigName) return toast("Client Representative Name is required", true), $("clientSigName").focus();
+  if (!s.clientSigTitle) return toast("Client Representative Title is required", true), $("clientSigTitle").focus();
+  if (!s.role) return toast("Role is required", true), $("role").focus();
+  if (!s.currency) return toast("Pick a currency", true);
+
+  const btn = $("genBtn");
+  const original = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Researching role & generating…';
+
+  const payload = {
+    ...s,
+    effectiveDate: formatDateLong(s.effectiveDate || todayISO()),
+    sowNumber: s.sowNumber || genSowNumber(),
+    monthlyOverride: s.monthlyOverride ? Number(s.monthlyOverride) : null,
+    setupOverride: s.setupOverride ? Number(s.setupOverride) : null,
+  };
+
+  try {
+    const res = await fetch("/.netlify/functions/generate-sow", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      let msg = `HTTP ${res.status}`;
+      try { const data = await res.json(); if (data?.error) msg = data.error; } catch {}
+      throw new Error(msg);
+    }
+    const blob = await res.blob();
+    const disposition = res.headers.get("Content-Disposition") || "";
+    const match = disposition.match(/filename="([^"]+)"/);
+    const slug = (s.clientName || "Client").replace(/[^A-Za-z0-9]+/g, "");
+    const dateTag = (s.effectiveDate || todayISO()).replace(/-/g, "");
+    const filename = match ? match[1] : `SOW_BePlus_${slug}_${dateTag}.docx`;
+
+    // Trigger download
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    toast("✓ SOW downloaded");
+  } catch (e) {
+    toast(`Error: ${e.message}`, true);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = original;
+  }
+}
+
+function clearForm() {
+  if (!confirm("Clear all fields?")) return;
+  ["clientName","clientSigName","clientSigTitle","role","notes","sowNumber","monthlyOverride","setupOverride"].forEach(id => setV(id, ""));
+  setV("headCount", 1); setV("effectiveDate", todayISO()); setV("sowNumber", genSowNumber());
+  selectedCcy = null;
+  document.querySelectorAll(".ccy").forEach(el => el.classList.remove("selected"));
+  $("totals").style.display = "none";
+  saveSoon(); toast("Form cleared");
+}
+
+function init() {
+  setV("effectiveDate", todayISO());
+  setV("sowNumber", genSowNumber());
+  document.querySelectorAll("input,textarea,select").forEach(el => {
+    el.addEventListener("input", saveSoon);
+    el.addEventListener("change", saveSoon);
+  });
+  $("headCount").addEventListener("input", recomputeTotals);
+  $("monthlyOverride").addEventListener("input", recomputeTotals);
+  $("setupOverride").addEventListener("input", recomputeTotals);
+
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null"); } catch {}
+  if (saved) applyState(saved);
+}
+init();
+</script>
+</body>
+</html>
